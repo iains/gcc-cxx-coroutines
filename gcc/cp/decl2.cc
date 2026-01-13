@@ -2602,7 +2602,19 @@ void
 comdat_linkage (tree decl)
 {
   if (flag_weak)
-    make_decl_one_only (decl, cxx_comdat_group (decl));
+    {
+      make_decl_one_only (decl, cxx_comdat_group (decl));
+      if (HAVE_COMDAT_GROUP && flag_coroutines
+	  && DECL_DECLARES_FUNCTION_P (decl) && !DECL_EXTERNAL (decl)
+	  && DECL_RAMP_P (decl))
+	{
+	  symtab_node *n = symtab_node::get (decl);
+	  if (tree actor = DECL_ACTOR_FN (decl))
+	    cgraph_node::get_create (actor)->add_to_same_comdat_group (n);
+	  if (tree destroy = DECL_DESTROY_FN (decl))
+	    cgraph_node::get_create (destroy)->add_to_same_comdat_group (n);
+	}
+    }
   else if (TREE_CODE (decl) == FUNCTION_DECL
 	   || (VAR_P (decl) && DECL_ARTIFICIAL (decl)))
     /* We can just emit function and compiler-generated variables
